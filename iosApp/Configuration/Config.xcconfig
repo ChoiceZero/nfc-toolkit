@@ -1,0 +1,12 @@
+// Set TEAM_ID to your Apple developer team (Xcode → Settings → Accounts) or override it in
+// Local.xcconfig, which is git-ignored. NFC tag reading needs a team with the
+// "NFC Tag Reading" capability.
+TEAM_ID=
+BUNDLE_ID=dev.nfctoolkit.app
+APP_NAME=NFC Toolkit
+
+// Overridden by CI (iOS allows at most three numbers in the marketing version).
+MARKETING_VERSION=0.0.0
+CURRENT_PROJECT_VERSION=1
+
+#include? "Local.xcconfig"

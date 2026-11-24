@@ -1,0 +1,32 @@
+name: build-publish
+
+# Manually builds Android + iOS and publishes a stable release (x.x.y) to GitHub Releases,
+# with a changelog generated from the pull requests merged since the previous release.
+on:
+  workflow_dispatch:
+    inputs:
+      android:
+        description: Build Android (APK + AAB)
+        type: boolean
+        default: true
+      ios:
+        description: Build iOS (unsigned IPA)
+        type: boolean
+        default: true
+
+# Both release workflows share one queue so two runs never compute the same version.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    uses: ./.github/workflows/release.yml
+    with:
+      preview: false
+      android: ${{ inputs.android }}
+      ios: ${{ inputs.ios }}
+    secrets: inherit
