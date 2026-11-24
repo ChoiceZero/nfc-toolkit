@@ -1,5 +1,5 @@
-# Shared build + release pipeline. Not run directly: called by build-publish.yml (stable)
-# and build-publish-preview.yml (preview / [Beta]).
+# Shared build + release pipeline. Not run directly: called by build-publish.yml (stable),
+# build-publish-preview.yml (preview / [Beta]) and ci.yml (pull requests, build only).
 name: release (reusable)
 
 on:
@@ -13,6 +13,10 @@ on:
         type: boolean
         default: true
       ios:
+        type: boolean
+        default: true
+      publish:
+        description: Create the GitHub release (false = build and verify only)
         type: boolean
         default: true
 
@@ -88,16 +92,18 @@ jobs:
             yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-${{ steps.sdk.outputs.api }}.0" > /dev/null
           fi
 
+      # Every release must be signed with the same permanent key, otherwise installed copies
+      # can't be updated (INSTALL_FAILED_UPDATE_INCOMPATIBLE). Never fall back to a debug key here.
       - name: Restore signing key
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
-          if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
-            echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
-          else
-            echo "::warning::ANDROID_KEYSTORE_BASE64 is not set: the release APK is signed with a throwaway debug key."
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::ANDROID_KEYSTORE_BASE64 secret is missing. Releases must be signed with the permanent release key."
+            exit 1
           fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
 
       - name: Test and build
         env:
@@ -111,6 +117,16 @@ jobs:
           :androidApp:bundleRelease
           -PappVersionName=${{ needs.version.outputs.version }}
           -PappVersionCode=${{ needs.version.outputs.version_code }}
+
+      - name: Verify release signature
+        run: |
+          apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n1)
+          certs=$("$apksigner" verify --print-certs androidApp/build/outputs/apk/release/*.apk)
+          echo "$certs" | grep -E 'DN|SHA-256'
+          if echo "$certs" | grep -q 'CN=Android Debug'; then
+            echo "::error::Release APK is signed with a debug key."
+            exit 1
+          fi
 
       - name: Collect artifacts
         run: |
@@ -200,7 +216,7 @@ jobs:
     name: Publish GitHub release
     needs: [version, android, ios]
     # Run when every selected platform succeeded (skipped platforms are fine).
-    if: ${{ !cancelled() && needs.version.result == 'success' && !contains(needs.*.result, 'failure') && (needs.android.result == 'success' || needs.ios.result == 'success') }}
+    if: ${{ inputs.publish && !cancelled() && needs.version.result == 'success' && !contains(needs.*.result, 'failure') && (needs.android.result == 'success' || needs.ios.result == 'success') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
