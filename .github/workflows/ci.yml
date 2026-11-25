@@ -1,0 +1,21 @@
+name: ci
+
+# Builds and verifies every pull request with the same pipeline as the releases, without publishing.
+on:
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    uses: ./.github/workflows/release.yml
+    with:
+      preview: false
+      publish: false
+    secrets: inherit

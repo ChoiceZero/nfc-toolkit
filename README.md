@@ -61,12 +61,14 @@ notes list the pull requests merged since the previous release (grouped by label
 Each run produces `NFC-Toolkit-<version>-android.apk`, `-android.aab` and `-ios-unsigned.ipa`. Checkboxes let you
 skip a platform. Version logic lives in `.github/scripts/next-version.sh`.
 
-Optional repository secrets:
+Pull requests run the same build (without publishing) through `ci.yml`.
+
+Repository secrets:
 
 | Secret | Purpose |
 |---|---|
-| `ANDROID_KEYSTORE_BASE64` | `base64 -w0 release.jks` — without it the APK is signed with a throwaway debug key, so updates won't install over each other |
-| `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | Keystore credentials |
+| `ANDROID_KEYSTORE_BASE64` | **Required.** `base64 -w0 release.jks` — the permanent release key. Every release must use the same key or installed apps can't update, so CI fails without it |
+| `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | **Required.** Keystore credentials |
 | `GRADLE_ENCRYPTION_KEY` | Enables the cached Gradle configuration cache (`openssl rand -base64 16`) |
 
 CI caches the Gradle wrapper, dependencies and build cache, the Android SDK platform, the Kotlin/Native
