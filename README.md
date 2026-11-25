@@ -58,7 +58,7 @@ notes list the pull requests merged since the previous release (grouped by label
 | `build-publish` | `x.x.y` — bumps the third number, ignoring preview points (`0.0.3.2` → `0.0.4`). First: `0.0.1` | Latest release; changelog since the previous stable |
 | `build-publish-preview` | `x.x.x.y` — adds a point to the current version (`0.0.3` → `0.0.3.1` → `0.0.3.2`) | Pre-release titled `… [Beta]`; changelog since the previous release of any kind |
 
-Each run produces `NFC-Toolkit-<version>-android.apk`, `-android.aab` and `-ios-unsigned.ipa`. Checkboxes let you
+Each run produces `NFC-Toolkit-<version>-android.apk`, `-android.aab` and an iOS IPA: `-ios-ad-hoc.ipa` (or `-ios-development.ipa`) when the iOS signing secrets are set, `-ios-unsigned.ipa` otherwise. Checkboxes let you
 skip a platform. Version logic lives in `.github/scripts/next-version.sh`.
 
 Pull requests run the same build (without publishing) through `ci.yml`.
@@ -69,6 +69,8 @@ Repository secrets:
 |---|---|
 | `ANDROID_KEYSTORE_BASE64` | **Required.** `base64 -w0 release.jks` — the permanent release key. Every release must use the same key or installed apps can't update, so CI fails without it |
 | `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | **Required.** Keystore credentials |
+| `IOS_CERTIFICATE_P12_BASE64`, `IOS_CERTIFICATE_PASSWORD` | Apple Distribution (or Development) certificate with its private key, exported from Keychain Access as `.p12`: `base64 -i cert.p12` |
+| `IOS_PROVISIONING_PROFILE_BASE64` | Ad Hoc (or Development) profile for an explicit App ID with **NFC Tag Reading** enabled, listing the iPhones to install on: `base64 -i profile.mobileprovision`. Team and bundle ID come from the profile |
 | `GRADLE_ENCRYPTION_KEY` | Enables the cached Gradle configuration cache (`openssl rand -base64 16`) |
 
 CI caches the Gradle wrapper, dependencies and build cache, the Android SDK platform, the Kotlin/Native

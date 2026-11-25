@@ -142,7 +142,7 @@ jobs:
           retention-days: 7
 
   ios:
-    name: iOS (unsigned IPA)
+    name: iOS (IPA)
     needs: version
     if: inputs.ios
     runs-on: macos-latest
@@ -175,6 +175,16 @@ jobs:
           key: deriveddata-${{ runner.os }}-${{ hashFiles('iosApp/**/*.swift', 'iosApp/**/*.pbxproj') }}
           restore-keys: deriveddata-${{ runner.os }}-
 
+      # Signs with the Apple certificate + provisioning profile from the secrets when present
+      # (see README), otherwise builds unsigned.
+      - name: Set up code signing
+        id: signing
+        env:
+          IOS_CERTIFICATE_P12_BASE64: ${{ secrets.IOS_CERTIFICATE_P12_BASE64 }}
+          IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+          IOS_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
+        run: .github/scripts/ios-signing.sh
+
       - name: Build app
         working-directory: iosApp
         # The Xcode build phase runs ./gradlew :shared:embedAndSignAppleFrameworkForXcode.
@@ -186,9 +196,7 @@ jobs:
             -configuration Release \
             -sdk iphoneos \
             -destination 'generic/platform=iOS' \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY="" \
+            -xcconfig "${{ steps.signing.outputs.xcconfig }}" \
             MARKETING_VERSION=${{ needs.version.outputs.marketing_version }} \
             CURRENT_PROJECT_VERSION=${{ needs.version.outputs.version_code }} \
             build > "$log" 2>&1; then
@@ -198,12 +206,26 @@ jobs:
           fi
           grep -E '^\*\* BUILD' "$log"
 
+      - name: Verify signature
+        if: steps.signing.outputs.signed == 'true'
+        run: |
+          app=$(find iosApp/build/Release-iphoneos -maxdepth 1 -name '*.app' | head -n1)
+          codesign --verify --deep --strict --verbose=2 "$app"
+          codesign -d --entitlements - --xml "$app" | plutil -p - | grep -q 'nfc.readersession.formats' \
+            || { echo "::error::Signed app is missing the NFC entitlement."; exit 1; }
+          test -f "$app/embedded.mobileprovision"
+
       - name: Package IPA
         run: |
           app=$(find iosApp/build/Release-iphoneos -maxdepth 1 -name '*.app' | head -n1)
+          suffix=${{ steps.signing.outputs.signed == 'true' && format('ios-{0}', steps.signing.outputs.method) || 'ios-unsigned' }}
           mkdir -p dist Payload
           cp -R "$app" Payload/
-          zip -qry "dist/${APP_NAME}-${{ needs.version.outputs.version }}-ios-unsigned.ipa" Payload
+          zip -qry "dist/${APP_NAME}-${{ needs.version.outputs.version }}-$suffix.ipa" Payload
+
+      - name: Remove signing keychain
+        if: always() && steps.signing.outputs.keychain != ''
+        run: security delete-keychain "${{ steps.signing.outputs.keychain }}"
 
       - uses: actions/upload-artifact@v4
         with:
@@ -254,7 +276,9 @@ jobs:
               case "$name" in
                 *.apk) echo "| \`$name\` | Android — install directly |" ;;
                 *.aab) echo "| \`$name\` | Android — Google Play bundle |" ;;
-                *.ipa) echo "| \`$name\` | iOS — unsigned, re-sign before installing (e.g. AltStore, Sideloadly) |" ;;
+                *-ios-unsigned.ipa) echo "| \`$name\` | iOS — unsigned, re-sign before installing (e.g. AltStore, Sideloadly) |" ;;
+                *-ios-app-store.ipa) echo "| \`$name\` | iOS — App Store signed, for upload to App Store Connect / TestFlight |" ;;
+                *.ipa) echo "| \`$name\` | iOS — signed, installs on the devices in the provisioning profile |" ;;
               esac
             done
           } > notes.md
