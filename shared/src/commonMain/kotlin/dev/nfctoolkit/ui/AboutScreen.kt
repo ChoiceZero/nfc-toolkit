@@ -35,9 +35,9 @@ private class Feature(val icon: ImageVector, val title: String, val detail: Stri
 
 private val features = listOf(
     Feature(Icons.Outlined.Contactless, "Read", "UID, chip, NDEF records, password status, counter, signature and raw memory"),
-    Feature(Icons.Outlined.EditNote, "Write", "Links, text, Wi-Fi, contacts and more, several records per message"),
+    Feature(Icons.Outlined.EditNote, "Write", "Links, text, Wi-Fi, contacts, Bluetooth, Bitcoin and more, several records per message"),
     Feature(Icons.Outlined.Build, "Manage", "Erase, format, lock, passwords, cloning and a hex memory inspector"),
-    Feature(Icons.Outlined.DeveloperBoard, "Advanced", "Tag emulation, batch writing, extra record types and a raw command console"),
+    Feature(Icons.Outlined.DeveloperBoard, "Advanced", "Tag emulation, batch writing, importing from tags and a raw command console"),
     Feature(Icons.Outlined.History, "Library", "Scan history and reusable templates, kept on this device"),
 )
 
