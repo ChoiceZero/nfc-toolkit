@@ -2,6 +2,16 @@
 
 package dev.nfctoolkit.ui
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -48,7 +58,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -233,7 +242,7 @@ fun PasswordField(
     modifier: Modifier = Modifier,
 ) {
     var visible by remember { mutableStateOf(false) }
-    OutlinedTextField(
+    AppTextField(
         value = value,
         onValueChange = { onValueChange(it.take(8)) },
         label = { Text(label) },
@@ -284,3 +293,81 @@ fun ScreenTitle(title: String, subtitle: String? = null, trailing: @Composable R
 val LocalAboutAction = staticCompositionLocalOf<(() -> Unit)?> { null }
 
 val MonoSmall: TextStyle @Composable get() = Mono.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+/**
+ * The app's text field: a Material 3 filled field with a rounded, tonal container and no underline.
+ * Focus and errors are shown with an outline in the primary / error color instead.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AppTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    label: @Composable (() -> Unit)? = null,
+    placeholder: @Composable (() -> Unit)? = null,
+    trailingIcon: @Composable (() -> Unit)? = null,
+    supportingText: @Composable (() -> Unit)? = null,
+    isError: Boolean = false,
+    singleLine: Boolean = false,
+    minLines: Int = 1,
+    maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
+    textStyle: TextStyle = LocalTextStyle.current,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+) {
+    val cs = MaterialTheme.colorScheme
+    val shape = MaterialTheme.shapes.medium
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    val outline by animateColorAsState(
+        when {
+            isError -> cs.error
+            focused -> cs.primary
+            else -> Color.Transparent
+        },
+        label = "fieldOutline",
+    )
+    val colors = TextFieldDefaults.colors(
+        focusedContainerColor = cs.surfaceContainerHighest,
+        unfocusedContainerColor = cs.surfaceContainerHighest,
+        errorContainerColor = cs.surfaceContainerHighest,
+        focusedIndicatorColor = Color.Transparent,
+        unfocusedIndicatorColor = Color.Transparent,
+        errorIndicatorColor = Color.Transparent,
+    )
+    BasicTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier.defaultMinSize(minWidth = TextFieldDefaults.MinWidth, minHeight = TextFieldDefaults.MinHeight),
+        textStyle = textStyle.merge(TextStyle(color = cs.onSurface)),
+        cursorBrush = SolidColor(if (isError) cs.error else cs.primary),
+        visualTransformation = visualTransformation,
+        keyboardOptions = keyboardOptions,
+        interactionSource = interaction,
+        singleLine = singleLine,
+        minLines = minLines,
+        maxLines = maxLines,
+        decorationBox = { inner ->
+            TextFieldDefaults.DecorationBox(
+                value = value,
+                innerTextField = inner,
+                enabled = true,
+                singleLine = singleLine,
+                visualTransformation = visualTransformation,
+                interactionSource = interaction,
+                isError = isError,
+                label = label,
+                placeholder = placeholder,
+                trailingIcon = trailingIcon,
+                supportingText = supportingText,
+                shape = shape,
+                colors = colors,
+                // The container covers only the field, so the outline never wraps the supporting text.
+                container = {
+                    Box(Modifier.background(cs.surfaceContainerHighest, shape).border(2.dp, outline, shape))
+                },
+            )
+        },
+    )
+}

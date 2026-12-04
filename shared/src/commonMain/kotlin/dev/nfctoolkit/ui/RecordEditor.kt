@@ -14,7 +14,6 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -72,7 +71,7 @@ private fun Field(
     supporting: String? = null,
     mono: Boolean = false,
 ) {
-    OutlinedTextField(
+    AppTextField(
         value = value,
         onValueChange = onChange,
         label = { Text(label) },

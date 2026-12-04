@@ -34,7 +34,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -204,7 +203,7 @@ private fun ImportTemplatesDialog(onDismiss: () -> Unit, onImport: (String) -> U
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Paste the text created by “Export templates”. Templates with the same name are replaced.", style = MaterialTheme.typography.bodyMedium)
-                OutlinedTextField(
+                AppTextField(
                     value = text,
                     onValueChange = { text = it },
                     label = { Text("Exported templates") },
@@ -257,7 +256,7 @@ fun RawCommandsScreen(state: AppState) {
             )
         }
 
-        OutlinedTextField(
+        AppTextField(
             value = script,
             onValueChange = { script = it },
             label = { Text("Commands (hex, one per line)") },
