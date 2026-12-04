@@ -169,7 +169,8 @@ sealed interface RecordDraft {
     @Serializable @SerialName("raw")
     data class Raw(
         val tnf: Int = Tnf.EXTERNAL,
-        val type: String = "",
+        // "type" is the JSON class discriminator of RecordDraft, so this field needs another name.
+        @SerialName("recordType") val type: String = "",
         val idHex: String = "",
         val payloadHex: String = "",
         /** When true [type] is plain text (e.g. `example.com:mytype`), otherwise hex. */

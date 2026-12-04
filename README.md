@@ -12,6 +12,7 @@ Read, write and manage NFC tags on **Android and iOS** from one Kotlin codebase
 | **Read** | UID, manufacturer, chip (NTAG210/212/213/215/216, Ultralight EV1, NTAG I2C…), technologies, ATQA/SAK, NDEF capacity & usage, every NDEF record decoded, password status, NFC counter, originality signature, raw memory |
 | **Write** | Links, text, Wi-Fi (WSC), contacts (vCard), phone, email, SMS, location, Android app launch (AAR), MIME data, raw records. Several records per message, reordering, live byte count, optional lock-after-write |
 | **Manage** | Erase, format blank tags, make read-only, set/remove NTAG21x & Ultralight EV1 passwords (write or read+write protection), read/write password-protected tags, clone a tag to others, hex memory inspector |
+| **Advanced** | Copy or write to many tags in a row, import a tag's records into the editor, extra record types (search, social profile, navigation, address, nearby search, Street View, Bitcoin, Bluetooth pairing, emergency info), template export/import as text, raw NFC-A / ISO-DEP command console |
 | **Library** | Scan history with full details, reusable templates, draft is kept between launches |
 
 ## Layout

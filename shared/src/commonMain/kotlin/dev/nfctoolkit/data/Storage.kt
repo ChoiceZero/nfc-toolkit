@@ -51,3 +51,33 @@ class Repository(private val store: KeyValueStore) {
         private const val KEY_DRAFT = "draft.v1"
     }
 }
+
+/** File format used to move templates ("tag profiles") between devices as JSON text. */
+@Serializable
+data class TemplateExport(
+    val format: String = TemplateTransfer.FORMAT,
+    val version: Int = 1,
+    val templates: List<Template>,
+)
+
+object TemplateTransfer {
+    const val FORMAT = "nfc-toolkit-templates"
+    private val json = Json { ignoreUnknownKeys = true; prettyPrint = true; encodeDefaults = true }
+
+    fun export(templates: List<Template>): String = json.encodeToString(TemplateExport.serializer(), TemplateExport(templates = templates))
+
+    /** Accepts an [export] document or a bare JSON list of templates. Throws [IllegalArgumentException] on anything else. */
+    fun import(text: String): List<Template> {
+        val s = text.trim()
+        require(s.isNotEmpty()) { "Paste the exported templates first" }
+        val result = runCatching {
+            if (s.startsWith("[")) json.decodeFromString(ListSerializer(Template.serializer()), s)
+            else json.decodeFromString(TemplateExport.serializer(), s).also {
+                require(it.format == FORMAT) { "Not an NFC Toolkit templates export" }
+            }.templates
+        }
+        return result.getOrElse { e ->
+            throw IllegalArgumentException(if (e is IllegalArgumentException && e.message?.startsWith("Not an") == true) e.message else "That text isn't a valid templates export", e)
+        }
+    }
+}

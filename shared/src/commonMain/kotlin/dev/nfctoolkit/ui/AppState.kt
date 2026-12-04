@@ -9,6 +9,7 @@ import dev.nfctoolkit.data.HistoryEntry
 import dev.nfctoolkit.data.KeyValueStore
 import dev.nfctoolkit.data.Repository
 import dev.nfctoolkit.data.Template
+import dev.nfctoolkit.data.TemplateTransfer
 import dev.nfctoolkit.ndef.NdefMessage
 import dev.nfctoolkit.ndef.RecordDraft
 import dev.nfctoolkit.ndef.RecordParser
@@ -16,6 +17,9 @@ import dev.nfctoolkit.ndef.toMessage
 import dev.nfctoolkit.nfc.NfcController
 import dev.nfctoolkit.nfc.NfcException
 import dev.nfctoolkit.nfc.NfcTag
+import dev.nfctoolkit.nfc.RawCommands
+import dev.nfctoolkit.nfc.RawExchange
+import dev.nfctoolkit.nfc.RawTransport
 import dev.nfctoolkit.nfc.SessionRequest
 import dev.nfctoolkit.nfc.TagOperations
 import dev.nfctoolkit.nfc.TagSnapshot
@@ -23,19 +27,21 @@ import dev.nfctoolkit.nfc.parseTagPassword
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
 
 /** Everything a platform needs to hand to [App]. */
 class PlatformServices(val nfc: NfcController, val store: KeyValueStore)
 
-enum class Tab(val label: String) { Read("Read"), Write("Write"), Tools("Tools"), History("History") }
+enum class Tab(val label: String) { Read("Read"), Write("Write"), Tools("Tools"), Advanced("Advanced"), History("History") }
 
 sealed interface Screen {
     data class EditRecord(val index: Int?, val draft: RecordDraft) : Screen
     data class TagDetail(val snapshot: TagSnapshot, val timestamp: Long?) : Screen
     data class Memory(val snapshot: TagSnapshot) : Screen
     data object Templates : Screen
+    data object RawCommands : Screen
 }
 
 class AppState(
@@ -69,6 +75,13 @@ class AppState(
     /** Message captured by the "copy tag" tool, waiting to be written to a second tag. */
     var copyBuffer by mutableStateOf<NdefMessage?>(null)
         private set
+
+    /** Tags written so far by the running "write to many tags" loop; null when no loop is running. */
+    var repeatCount by mutableStateOf<Int?>(null)
+        private set
+
+    /** Log of the advanced command console, newest run last. */
+    val rawLog = mutableStateListOf<RawExchange>()
 
     fun openSettings() = nfc.openSettings()
 
@@ -128,6 +141,79 @@ class AppState(
         scanPrompt = null
         busy = false
     }
+
+    /**
+     * Writes [message] to one tag after another until the user cancels. Errors on one tag (moved
+     * away, read-only…) are reported and the loop moves on to the next tag.
+     */
+    fun writeRepeatedly(message: NdefMessage) {
+        if (busy) return
+        busy = true
+        repeatCount = 0
+        job = scope.launch {
+            try {
+                while (true) {
+                    val done = repeatCount ?: 0
+                    val prompt = if (done == 0) "Hold your phone near the first tag (${message.byteSize} bytes)"
+                    else "$done written · hold your phone near the next tag"
+                    scanPrompt = prompt
+                    try {
+                        nfc.session(SessionRequest(prompt, "Tag ${done + 1} written")) { TagOperations.write(it, message) }
+                        repeatCount = done + 1
+                    } catch (e: NfcException.Cancelled) {
+                        break
+                    } catch (e: NfcException.Unavailable) {
+                        toast(e.message!!)
+                        break
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Throwable) {
+                        toast(e.message ?: "Something went wrong")
+                    }
+                    // The system sheet (iOS) needs a moment to close before the next session can start.
+                    if (nfc.providesScanUi) delay(1800)
+                }
+            } finally {
+                val written = repeatCount ?: 0
+                scanPrompt = null
+                busy = false
+                repeatCount = null
+                toast(if (written == 1) "1 tag written" else "$written tags written")
+            }
+        }
+    }
+
+    fun copyRepeatedly() = copyBuffer?.let { writeRepeatedly(it) }
+
+    fun writeDraftRepeatedly() {
+        if (draft.isEmpty()) { toast("Compose a message on the Write tab first"); return }
+        draft.firstNotNullOfOrNull { it.validate() }?.let { toast(it); return }
+        val message = runCatching { draft.toList().toMessage() }.getOrElse { toast(it.message ?: "Invalid record"); return }
+        writeRepeatedly(message)
+    }
+
+    /** Reads a tag and loads its records into the Write tab for editing. */
+    fun importFromTag() = session(
+        prompt = "Hold your phone near the tag to import its records",
+        success = "Records imported",
+        onResult = { snap: TagSnapshot ->
+            record(snap)
+            val msg = snap.message
+            if (msg == null || msg.isEffectivelyEmpty) toast("That tag has no NDEF records to import") else editMessage(msg)
+        },
+    ) { TagOperations.read(it, includeMemory = false) }
+
+    fun runRawCommands(script: String, transport: RawTransport) {
+        val commands = runCatching { RawCommands.parse(script) }.getOrElse { toast(it.message!!); return }
+        session(
+            prompt = "Hold your phone near the tag to send ${commands.size} command${if (commands.size == 1) "" else "s"}",
+            success = "Commands sent",
+            toastOnSuccess = false,
+            onResult = { log: List<RawExchange> -> rawLog.addAll(log) },
+        ) { RawCommands.run(it, commands, transport) }
+    }
+
+    fun clearRawLog() = rawLog.clear()
 
     private fun record(snapshot: TagSnapshot) {
         val now = Clock.System.now().toEpochMilliseconds()
@@ -258,6 +344,29 @@ class AppState(
     }
 
     fun deleteTemplate(t: Template) { templates.remove(t); repo.saveTemplates(templates) }
+
+    fun exportTemplates(): String? = if (templates.isEmpty()) null else TemplateTransfer.export(templates.toList())
+
+    /** Adds the templates in [text]; a template with the same name as an existing one replaces it. Returns false on bad input. */
+    fun importTemplates(text: String): Boolean {
+        val imported = runCatching { TemplateTransfer.import(text) }.getOrElse { toast(it.message ?: "Invalid templates"); return false }
+        if (imported.isEmpty()) { toast("No templates found"); return false }
+        imported.asReversed().forEach { t ->
+            templates.removeAll { it.name == t.name }
+            templates.add(0, t)
+        }
+        repo.saveTemplates(templates)
+        toast(if (imported.size == 1) "Imported “${imported[0].name}”" else "Imported ${imported.size} templates")
+        return true
+    }
+
+    /** Appends a ready-made record to the Write draft and opens the Write tab. */
+    fun addRecord(record: RecordDraft) {
+        draft += record
+        persistDraft()
+        tab = Tab.Write
+        toast("Added to the draft")
+    }
 
     fun deleteHistory(entry: HistoryEntry) { history.remove(entry); repo.saveHistory(history) }
 

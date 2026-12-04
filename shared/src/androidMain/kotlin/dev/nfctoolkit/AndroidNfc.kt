@@ -160,6 +160,9 @@ internal class AndroidNfcTag(private val tag: Tag) : NfcTag {
     override val type2: Type2Transceiver? =
         nfcA?.takeIf { it.sak.toInt() == 0 }?.let { a -> Type2Transceiver { cmd -> io { use(a).transceive(cmd) } } }
 
+    override val isoDep: Type2Transceiver? =
+        IsoDep.get(tag)?.let { iso -> Type2Transceiver { apdu -> io { use(iso).transceive(apdu) } } }
+
     override val canFormat: Boolean get() = formatable != null && ndef == null
 
     private fun <T : TagTechnology> use(tech: T): T {
