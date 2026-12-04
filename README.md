@@ -19,16 +19,19 @@ Read, write and manage NFC tags on **Android and iOS** from one Kotlin codebase
 
 <table>
   <tr>
-    <td><img src="docs/screenshots/read.png" width="200" alt="Read tab"></td>
-    <td><img src="docs/screenshots/write-start.png" width="200" alt="Write tab: record types"></td>
-    <td><img src="docs/screenshots/write-draft.png" width="200" alt="Write tab: a draft with two records"></td>
-    <td><img src="docs/screenshots/add-record.png" width="200" alt="Add record picker"></td>
+    <td><img src="docs/screenshots/read.png" width="240" alt="Read tab"></td>
+    <td><img src="docs/screenshots/write-start.png" width="240" alt="Write tab: record types"></td>
+    <td><img src="docs/screenshots/write-draft.png" width="240" alt="Write tab: a draft with two records"></td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/tools.png" width="200" alt="Tools tab"></td>
-    <td><img src="docs/screenshots/advanced.png" width="200" alt="Advanced tab"></td>
-    <td><img src="docs/screenshots/commands.png" width="200" alt="Advanced NFC commands"></td>
-    <td><img src="docs/screenshots/dark-write.png" width="200" alt="Write tab in dark mode"></td>
+    <td><img src="docs/screenshots/add-record.png" width="240" alt="Add record picker"></td>
+    <td><img src="docs/screenshots/tools.png" width="240" alt="Tools tab"></td>
+    <td><img src="docs/screenshots/advanced.png" width="240" alt="Advanced tab"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/commands.png" width="240" alt="Advanced NFC commands"></td>
+    <td><img src="docs/screenshots/about.png" width="240" alt="About screen"></td>
+    <td><img src="docs/screenshots/dark-write.png" width="240" alt="Write tab in dark mode"></td>
   </tr>
 </table>
 
