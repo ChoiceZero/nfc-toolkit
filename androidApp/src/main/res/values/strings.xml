@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">NFC Toolkit</string>
+    <string name="emulation_service">NFC Toolkit tag emulation</string>
 </resources>

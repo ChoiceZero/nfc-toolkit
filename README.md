@@ -12,7 +12,7 @@ Read, write and manage NFC tags on **Android and iOS** from one Kotlin codebase
 | **Read** | UID, manufacturer, chip (NTAG210/212/213/215/216, Ultralight EV1, NTAG I2C…), technologies, ATQA/SAK, NDEF capacity & usage, every NDEF record decoded, password status, NFC counter, originality signature, raw memory |
 | **Write** | Links, text, Wi-Fi (WSC), contacts (vCard), phone, email, SMS, location, Android app launch (AAR), MIME data, raw records. Several records per message, reordering, live byte count, optional lock-after-write |
 | **Manage** | Erase, format blank tags, make read-only, set/remove NTAG21x & Ultralight EV1 passwords (write or read+write protection), read/write password-protected tags, clone a tag to others, hex memory inspector |
-| **Advanced** | Copy or write to many tags in a row, import a tag's records into the editor, extra record types (search, social profile, navigation, address, nearby search, Street View, Bitcoin, Bluetooth pairing, emergency info), template export/import as text, raw NFC-A / ISO-DEP command console |
+| **Advanced** | Tag emulation (Android: other phones read this phone as a tag holding the draft or a copied tag), copy or write to many tags in a row, import a tag's records into the editor, extra record types (search, social profile, navigation, address, nearby search, Street View, Bitcoin, Bluetooth pairing, emergency info), template export/import as text, raw NFC-A / ISO-DEP command console |
 | **Library** | Scan history with full details, reusable templates, draft is kept between launches |
 
 ## Layout
@@ -80,5 +80,7 @@ toolchain (`~/.konan`) and Xcode DerivedData.
 - **iOS** shows its own scanning sheet and needs an action (tap *Scan*) before each scan. It cannot format
   non-Type-2 tags, act on Android app records, or join Wi-Fi from a tag.
 - **Android** keeps reader mode on while the app is in front, so tags don't open other apps meanwhile.
+- **Tag emulation** is Android only (host card emulation, NFC Forum Type 4, read-only) and needs a phone with HCE.
+  It answers only while the app is in front; iOS doesn't let apps emulate tags.
 - MIFARE Classic needs an NXP NFC controller on Android and is not supported by iOS.
 - Making a tag read-only and setting a read-protection password can lock you out — the app asks for confirmation.

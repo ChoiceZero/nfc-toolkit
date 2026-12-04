@@ -1,12 +1,15 @@
 package dev.nfctoolkit
 
 import android.app.Activity
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.nfc.FormatException
 import android.nfc.NfcAdapter
 import android.nfc.Tag
 import android.nfc.TagLostException
+import android.nfc.cardemulation.CardEmulation
 import android.nfc.tech.IsoDep
 import android.nfc.tech.MifareClassic
 import android.nfc.tech.MifareUltralight
@@ -29,7 +32,9 @@ import dev.nfctoolkit.nfc.NfcController
 import dev.nfctoolkit.nfc.NfcException
 import dev.nfctoolkit.nfc.NfcTag
 import dev.nfctoolkit.nfc.SessionRequest
+import dev.nfctoolkit.nfc.TagEmulation
 import dev.nfctoolkit.nfc.Type2Transceiver
+import dev.nfctoolkit.nfc.Type4TagEmulator
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -40,7 +45,8 @@ import java.io.IOException
 /**
  * Android implementation. Reader mode stays enabled while the activity is resumed so the system
  * never dispatches tags to other apps while this one is in front; tags are only acted on while a
- * [session] is waiting for one.
+ * [session] is waiting for one. While a tag is emulated, reader mode is off: it would stop the
+ * phone from acting as a card.
  */
 class AndroidNfcController(private val activity: Activity) : NfcController {
     private val adapter: NfcAdapter? = NfcAdapter.getDefaultAdapter(activity)
@@ -51,6 +57,19 @@ class AndroidNfcController(private val activity: Activity) : NfcController {
 
     @Volatile
     private var pending: CompletableDeferred<Tag>? = null
+    private var resumed = false
+
+    override val emulation: TagEmulation? =
+        if (adapter != null && activity.packageManager.hasSystemFeature(PackageManager.FEATURE_NFC_HOST_CARD_EMULATION)) {
+            HostCardEmulation()
+        } else {
+            null
+        }
+
+    init {
+        // A new activity starts with a fresh UI state that isn't emulating anything.
+        HceBridge.emulator = null
+    }
 
     private fun currentAvailability() = when {
         adapter == null -> NfcAvailability.Unsupported
@@ -60,16 +79,58 @@ class AndroidNfcController(private val activity: Activity) : NfcController {
 
     /** Call from Activity.onResume. */
     fun onResume() {
+        resumed = true
         _availability.value = currentAvailability()
+        HceBridge.foreground = true
+        if (HceBridge.emulator != null) preferOurService(true) else enableReaderMode()
+    }
+
+    /** Call from Activity.onPause. */
+    fun onPause() {
+        resumed = false
+        HceBridge.foreground = false
+        if (HceBridge.emulator != null) preferOurService(false)
+        runCatching { adapter?.disableReaderMode(activity) }
+    }
+
+    private fun enableReaderMode() {
         val flags = NfcAdapter.FLAG_READER_NFC_A or NfcAdapter.FLAG_READER_NFC_B or
             NfcAdapter.FLAG_READER_NFC_F or NfcAdapter.FLAG_READER_NFC_V or NfcAdapter.FLAG_READER_NFC_BARCODE
         val extras = Bundle().apply { putInt(NfcAdapter.EXTRA_READER_PRESENCE_CHECK_DELAY, 250) }
         runCatching { adapter?.enableReaderMode(activity, { tag -> pending?.complete(tag) }, flags, extras) }
     }
 
-    /** Call from Activity.onPause. */
-    fun onPause() {
-        runCatching { adapter?.disableReaderMode(activity) }
+    /** Routes the NDEF application to this app even when another installed app also claims it. */
+    private fun preferOurService(prefer: Boolean) {
+        val cardEmulation = adapter?.let { runCatching { CardEmulation.getInstance(it) }.getOrNull() } ?: return
+        runCatching {
+            if (prefer) cardEmulation.setPreferredService(activity, ComponentName(activity, NdefHostApduService::class.java))
+            else cardEmulation.unsetPreferredService(activity)
+        }
+    }
+
+    private inner class HostCardEmulation : TagEmulation {
+        override fun start(message: NdefMessage, onRead: () -> Unit) {
+            when (currentAvailability().also { _availability.value = it }) {
+                NfcAvailability.Unsupported -> throw NfcException.Unavailable("This device has no NFC hardware.")
+                NfcAvailability.Disabled -> throw NfcException.Unavailable("NFC is turned off. Enable it in Settings.")
+                NfcAvailability.Available -> {}
+            }
+            HceBridge.emulator = Type4TagEmulator(message, onRead)
+            if (resumed) {
+                runCatching { adapter?.disableReaderMode(activity) }
+                preferOurService(true)
+            }
+        }
+
+        override fun stop() {
+            if (HceBridge.emulator == null) return
+            HceBridge.emulator = null
+            if (resumed) {
+                preferOurService(false)
+                enableReaderMode()
+            }
+        }
     }
 
     override fun openSettings() {

@@ -27,6 +27,9 @@ interface NfcController {
 
     fun openSettings()
 
+    /** Tag emulation, or null when the platform or device can't emulate a tag. */
+    val emulation: TagEmulation? get() = null
+
     suspend fun <T> session(request: SessionRequest, block: suspend (NfcTag) -> T): T
 }
 
