@@ -37,6 +37,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -76,6 +77,7 @@ fun App(services: PlatformServices) {
                     is Screen.Memory -> MemoryScreen(state, screen)
                     Screen.Templates -> TemplatesScreen(state)
                     Screen.RawCommands -> RawCommandsScreen(state)
+                    Screen.About -> AboutScreen(state, services.appVersion)
                     null -> Spacer(Modifier)
                 }
             }
@@ -108,12 +110,15 @@ private fun MainScaffold(state: AppState) {
                     .verticalScroll(scrolls.getValue(state.tab))
                     .padding(horizontal = 16.dp, vertical = 8.dp),
             ) {
-                when (state.tab) {
-                    Tab.Read -> ReadScreen(state)
-                    Tab.Write -> WriteScreen(state)
-                    Tab.Tools -> ToolsScreen(state)
-                    Tab.Advanced -> AdvancedScreen(state)
-                    Tab.History -> HistoryScreen(state)
+                // Every tab's title row ends with the About button.
+                CompositionLocalProvider(LocalAboutAction provides { state.push(Screen.About) }) {
+                    when (state.tab) {
+                        Tab.Read -> ReadScreen(state)
+                        Tab.Write -> WriteScreen(state)
+                        Tab.Tools -> ToolsScreen(state)
+                        Tab.Advanced -> AdvancedScreen(state)
+                        Tab.History -> HistoryScreen(state)
+                    }
                 }
             }
         }

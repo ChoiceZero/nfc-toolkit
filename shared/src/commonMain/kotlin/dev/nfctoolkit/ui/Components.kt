@@ -34,6 +34,7 @@ import androidx.compose.material.icons.outlined.DataObject
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Extension
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Place
@@ -55,6 +56,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -272,7 +274,13 @@ fun ScreenTitle(title: String, subtitle: String? = null, trailing: @Composable R
             }
         }
         trailing()
+        LocalAboutAction.current?.let { onAbout ->
+            IconButton(onClick = onAbout) { Icon(Icons.Outlined.Info, "About") }
+        }
     }
 }
+
+/** Opens the About screen; provided on the main tabs so [ScreenTitle] can show the button. */
+val LocalAboutAction = staticCompositionLocalOf<(() -> Unit)?> { null }
 
 val MonoSmall: TextStyle @Composable get() = Mono.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)

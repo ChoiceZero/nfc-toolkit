@@ -16,7 +16,8 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         nfc = AndroidNfcController(this)
-        val services = PlatformServices(nfc, AndroidKeyValueStore(applicationContext))
+        val version = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull().orEmpty()
+        val services = PlatformServices(nfc, AndroidKeyValueStore(applicationContext), version)
         setContent { App(services) }
     }
 

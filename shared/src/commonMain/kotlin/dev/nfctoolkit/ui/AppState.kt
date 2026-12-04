@@ -31,8 +31,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
 
-/** Everything a platform needs to hand to [App]. */
-class PlatformServices(val nfc: NfcController, val store: KeyValueStore)
+/** Everything a platform needs to hand to [App]. [appVersion] is the installed version name, shown on the About screen. */
+class PlatformServices(val nfc: NfcController, val store: KeyValueStore, val appVersion: String = "")
 
 enum class Tab(val label: String) { Read("Read"), Write("Write"), Tools("Tools"), Advanced("Advanced"), History("History") }
 
@@ -42,6 +42,7 @@ sealed interface Screen {
     data class Memory(val snapshot: TagSnapshot) : Screen
     data object Templates : Screen
     data object RawCommands : Screen
+    data object About : Screen
 }
 
 class AppState(
