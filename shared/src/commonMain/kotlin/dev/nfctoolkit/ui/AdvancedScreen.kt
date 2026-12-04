@@ -29,6 +29,7 @@ import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Input
 import androidx.compose.material.icons.outlined.LocalHospital
+import androidx.compose.material.icons.outlined.Nfc
 import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Streetview
@@ -131,6 +132,7 @@ fun AdvancedScreen(state: AppState) {
         AvailabilityBanner(state)
 
         BatchCard(state)
+        EmulateCard(state)
 
         SectionCard(title = "Records", contentPadding = rows, titleInset = 16.dp) {
             ToolRow(Icons.Outlined.Input, "Import from a tag", "Load a tag's records into the editor to change them") { state.importFromTag() }
@@ -202,6 +204,62 @@ private fun BatchCard(state: AppState) {
         Spacer(Modifier.height(8.dp))
         OutlinedButton(onClick = state::writeDraftRepeatedly, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) {
             Text(if (state.draft.isEmpty()) "Write the Write-tab draft" else "Write the draft · ${state.draft.size} record${if (state.draft.size == 1) "" else "s"}")
+        }
+    }
+}
+
+@Composable
+private fun EmulateCard(state: AppState) {
+    val cs = MaterialTheme.colorScheme
+    val active = state.emulating
+    SectionCard(title = "Emulate a tag") {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconBadge(Icons.Outlined.Nfc)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                when {
+                    active != null -> {
+                        Text(
+                            if (active.reads == 1) "Emulating · read once" else "Emulating · read ${active.reads} times",
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        Text(
+                            "${active.label} · ${active.byteSize} B. Hold another phone or reader against the back of this one and keep this screen open.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = cs.onSurfaceVariant,
+                        )
+                    }
+                    else -> {
+                        Text("Act as an NFC tag", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            if (state.emulation == null) {
+                                "This phone can't emulate tags. It needs Android with NFC card emulation (HCE); iPhone doesn't let apps do it."
+                            } else {
+                                "Other phones read this phone as a tag holding your content, while this screen stays open"
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = cs.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+            if (active != null) PulseRings(Icons.Outlined.Nfc, size = 40.dp)
+        }
+        if (state.emulation == null) return@SectionCard
+        Spacer(Modifier.height(12.dp))
+        if (active != null) {
+            OutlinedButton(onClick = state::stopEmulation, modifier = Modifier.fillMaxWidth()) { Text("Stop emulating") }
+            return@SectionCard
+        }
+        Button(onClick = state::emulateDraft, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) {
+            Icon(Icons.Outlined.Nfc, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp))
+            Text(if (state.draft.isEmpty()) "Emulate the Write-tab draft" else "Emulate the draft · ${state.draft.size} record${if (state.draft.size == 1) "" else "s"}")
+        }
+        state.copyBuffer?.let { copied ->
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(onClick = state::emulateCopy, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) {
+                Text("Emulate the copied tag · ${copied.byteSize} B")
+            }
         }
     }
 }

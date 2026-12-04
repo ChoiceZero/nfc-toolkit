@@ -31,6 +31,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
 
+/** A message the phone is serving as an emulated tag, and how many times readers have read it. */
+data class Emulating(val label: String, val byteSize: Int, val reads: Int = 0)
+
 /** Everything a platform needs to hand to [App]. [appVersion] is the installed version name, shown on the About screen. */
 class PlatformServices(val nfc: NfcController, val store: KeyValueStore, val appVersion: String = "")
 
@@ -84,6 +87,13 @@ class AppState(
     /** Log of the advanced command console, newest run last. */
     val rawLog = mutableStateListOf<RawExchange>()
 
+    /** Null when the phone can't emulate a tag. */
+    val emulation = nfc.emulation
+
+    /** The tag being emulated; null when not emulating. */
+    var emulating by mutableStateOf<Emulating?>(null)
+        private set
+
     fun openSettings() = nfc.openSettings()
 
     // ---- navigation ----------------------------------------------------------------------------
@@ -116,6 +126,7 @@ class AppState(
         block: suspend (NfcTag) -> T,
     ) {
         if (busy) return
+        stopEmulation()
         busy = true
         job = scope.launch {
             scanPrompt = prompt
@@ -149,6 +160,7 @@ class AppState(
      */
     fun writeRepeatedly(message: NdefMessage) {
         if (busy) return
+        stopEmulation()
         busy = true
         repeatCount = 0
         job = scope.launch {
@@ -225,6 +237,33 @@ class AppState(
     }
 
     fun clearRawLog() = rawLog.clear()
+
+    // ---- emulation -----------------------------------------------------------------------------
+
+    /** Makes the phone act as a tag holding [message] until [stopEmulation]. */
+    fun emulate(message: NdefMessage, label: String) {
+        val emulation = emulation ?: return
+        if (busy) return
+        runCatching {
+            emulation.start(message) { scope.launch { emulating = emulating?.let { it.copy(reads = it.reads + 1) } } }
+        }.onFailure { toast(it.message ?: "Couldn't start emulation"); return }
+        emulating = Emulating(label, message.byteSize)
+    }
+
+    fun emulateDraft() {
+        if (draft.isEmpty()) { toast("Compose a message on the Write tab first"); return }
+        draft.firstNotNullOfOrNull { it.validate() }?.let { toast(it); return }
+        val message = runCatching { draft.toList().toMessage() }.getOrElse { toast(it.message ?: "Invalid record"); return }
+        emulate(message, if (draft.size == 1) "The draft · 1 record" else "The draft · ${draft.size} records")
+    }
+
+    fun emulateCopy() = copyBuffer?.let { emulate(it, "The copied tag") }
+
+    fun stopEmulation() {
+        if (emulating == null) return
+        emulation?.stop()
+        emulating = null
+    }
 
     private fun record(snapshot: TagSnapshot) {
         val now = Clock.System.now().toEpochMilliseconds()

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Answers readers looking for an NFC Forum Type 4 tag (NDEF Tag Application). -->
+<host-apdu-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/emulation_service"
+    android:requireDeviceUnlock="false">
+    <aid-group android:category="other" android:description="@string/emulation_service">
+        <aid-filter android:name="D2760000850101" />
+    </aid-group>
+</host-apdu-service>
