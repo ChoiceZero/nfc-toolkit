@@ -243,7 +243,7 @@ private fun EmulateCard(state: AppState) {
                     }
                 }
             }
-            if (active != null) PulseRings(Icons.Outlined.Nfc, size = 40.dp)
+            if (active != null) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 3.dp)
         }
         if (state.emulation == null) return@SectionCard
         Spacer(Modifier.height(12.dp))
