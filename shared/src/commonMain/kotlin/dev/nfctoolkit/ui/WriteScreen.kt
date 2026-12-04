@@ -31,7 +31,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -151,7 +150,7 @@ fun WriteScreen(state: AppState) {
         AlertDialog(
             onDismissRequest = { showSave = false },
             title = { Text("Save as template") },
-            text = { OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true) },
+            text = { AppTextField(name, { name = it }, label = { Text("Name") }, singleLine = true) },
             confirmButton = { TextButton(onClick = { state.saveTemplate(name); showSave = false }) { Text("Save") } },
             dismissButton = { TextButton(onClick = { showSave = false }) { Text("Cancel") } },
         )

@@ -22,7 +22,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -109,7 +108,7 @@ internal fun PresetDialog(preset: RecordPreset, onDismiss: () -> Unit, onAdd: (R
                     }
                 }
                 preset.fields.forEachIndexed { i, f ->
-                    OutlinedTextField(
+                    AppTextField(
                         value = values[i],
                         onValueChange = { values[i] = it; error = null },
                         label = { Text(f.label) },
