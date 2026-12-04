@@ -1,6 +1,8 @@
 package dev.nfctoolkit.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -42,6 +44,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.nfctoolkit.ndef.RecordDraft
@@ -54,6 +57,7 @@ fun WriteScreen(state: AppState) {
     var password by rememberSaveable { mutableStateOf("") }
     var lock by rememberSaveable { mutableStateOf(false) }
     var showPicker by remember { mutableStateOf(false) }
+    var preset by remember { mutableStateOf<RecordPreset?>(null) }
     var showSave by remember { mutableStateOf(false) }
     var confirmLock by remember { mutableStateOf(false) }
     val drafts = state.draft
@@ -75,11 +79,10 @@ fun WriteScreen(state: AppState) {
 
         if (drafts.isEmpty()) {
             SectionCard(title = "Start with") {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    RecordDraft.editorKinds.forEach { kind ->
-                        KindTile(kind) { state.push(Screen.EditRecord(null, RecordDraft.blank(kind))) }
-                    }
-                }
+                RecordTypePicker(
+                    onKind = { kind -> state.push(Screen.EditRecord(null, RecordDraft.blank(kind))) },
+                    onPreset = { preset = it },
+                )
             }
         } else {
             drafts.forEachIndexed { index, d ->
@@ -126,19 +129,22 @@ fun WriteScreen(state: AppState) {
             onDismissRequest = { showPicker = false },
             title = { Text("Add record") },
             text = {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    RecordDraft.editorKinds.forEach { kind ->
-                        KindTile(kind) {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    RecordTypePicker(
+                        onKind = { kind ->
                             showPicker = false
                             state.push(Screen.EditRecord(null, RecordDraft.blank(kind)))
-                        }
-                    }
+                        },
+                        onPreset = { showPicker = false; preset = it },
+                    )
                 }
             },
             confirmButton = {},
             dismissButton = { TextButton(onClick = { showPicker = false }) { Text("Cancel") } },
         )
     }
+
+    preset?.let { p -> PresetDialog(p, onDismiss = { preset = null }) { state.addRecord(it); preset = null } }
 
     if (showSave) {
         var name by remember { mutableStateOf("") }
@@ -163,17 +169,35 @@ fun WriteScreen(state: AppState) {
     }
 }
 
+/** Basic record kinds (opened in the full editor) followed by the ready-made record types (a short form). */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun KindTile(kind: RecordKind, onClick: () -> Unit) {
+private fun RecordTypePicker(onKind: (RecordKind) -> Unit, onPreset: (RecordPreset) -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        RecordDraft.editorKinds.forEach { kind -> TypeTile(kind.icon(), kind.label) { onKind(kind) } }
+    }
+    Text(
+        "MORE",
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(top = 16.dp, bottom = 10.dp),
+    )
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        RecordPreset.entries.forEach { p -> TypeTile(p.icon, p.title) { onPreset(p) } }
+    }
+}
+
+@Composable
+private fun TypeTile(icon: ImageVector, label: String, onClick: () -> Unit) {
     Surface(
         onClick = onClick,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         shape = MaterialTheme.shapes.medium,
     ) {
         Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(kind.icon(), null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+            Icon(icon, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.width(8.dp))
-            Text(kind.label, style = MaterialTheme.typography.labelLarge)
+            Text(label, style = MaterialTheme.typography.labelLarge)
         }
     }
 }

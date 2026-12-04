@@ -10,10 +10,29 @@ Read, write and manage NFC tags on **Android and iOS** from one Kotlin codebase
 | | |
 |---|---|
 | **Read** | UID, manufacturer, chip (NTAG210/212/213/215/216, Ultralight EV1, NTAG I2C…), technologies, ATQA/SAK, NDEF capacity & usage, every NDEF record decoded, password status, NFC counter, originality signature, raw memory |
-| **Write** | Links, text, Wi-Fi (WSC), contacts (vCard), phone, email, SMS, location, Android app launch (AAR), MIME data, raw records. Several records per message, reordering, live byte count, optional lock-after-write |
+| **Write** | Links, text, Wi-Fi (WSC), contacts (vCard), phone, email, SMS, location, Android app launch (AAR), MIME data, raw records, plus ready-made search, social profile, navigation, address, nearby search, Street View, Bitcoin, Bluetooth pairing and emergency info records. Several records per message, reordering, live byte count, optional lock-after-write |
 | **Manage** | Erase, format blank tags, make read-only, set/remove NTAG21x & Ultralight EV1 passwords (write or read+write protection), read/write password-protected tags, clone a tag to others, hex memory inspector |
-| **Advanced** | Tag emulation (Android: other phones read this phone as a tag holding the draft or a copied tag), copy or write to many tags in a row, import a tag's records into the editor, extra record types (search, social profile, navigation, address, nearby search, Street View, Bitcoin, Bluetooth pairing, emergency info), template export/import as text, raw NFC-A / ISO-DEP command console |
+| **Advanced** | Tag emulation (Android: other phones read this phone as a tag holding the draft or a copied tag), copy or write to many tags in a row, import a tag's records into the editor, template export/import as text, raw NFC-A / ISO-DEP command console |
 | **Library** | Scan history with full details, reusable templates, draft is kept between launches |
+
+## Screenshots
+
+<table>
+  <tr>
+    <td><img src="docs/screenshots/read.png" width="200" alt="Read tab"></td>
+    <td><img src="docs/screenshots/write-start.png" width="200" alt="Write tab: record types"></td>
+    <td><img src="docs/screenshots/write-draft.png" width="200" alt="Write tab: a draft with two records"></td>
+    <td><img src="docs/screenshots/add-record.png" width="200" alt="Add record picker"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/tools.png" width="200" alt="Tools tab"></td>
+    <td><img src="docs/screenshots/advanced.png" width="200" alt="Advanced tab"></td>
+    <td><img src="docs/screenshots/commands.png" width="200" alt="Advanced NFC commands"></td>
+    <td><img src="docs/screenshots/dark-write.png" width="200" alt="Write tab in dark mode"></td>
+  </tr>
+</table>
+
+<sub>Taken on the Android emulator, which has no NFC hardware, hence the warning banner.</sub>
 
 ## Layout
 
