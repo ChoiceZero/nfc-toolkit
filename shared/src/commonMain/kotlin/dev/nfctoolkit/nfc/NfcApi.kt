@@ -58,6 +58,9 @@ interface NfcTag {
     /** Raw access, non-null only for Type 2 tags (NTAG, Ultralight). */
     val type2: Type2Transceiver?
 
+    /** Raw ISO 14443-4 (ISO-DEP) APDU exchange, where the platform exposes it. */
+    val isoDep: Type2Transceiver? get() = null
+
     /** Android `NdefFormatable` support. */
     val canFormat: Boolean
 

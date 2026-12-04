@@ -196,7 +196,7 @@ private fun CopyCard(state: AppState) {
 }
 
 @Composable
-private fun ToolRow(icon: ImageVector, title: String, body: String, tint: Color = MaterialTheme.colorScheme.primary, onClick: () -> Unit) {
+internal fun ToolRow(icon: ImageVector, title: String, body: String, tint: Color = MaterialTheme.colorScheme.primary, onClick: () -> Unit) {
     Surface(onClick = onClick, color = Color.Transparent) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(icon, null, tint = tint)

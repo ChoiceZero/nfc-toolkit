@@ -23,17 +23,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.Contactless
-import androidx.compose.material.icons.outlined.EditNote
-import androidx.compose.material.icons.outlined.History
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -80,13 +75,14 @@ fun App(services: PlatformServices) {
                     is Screen.TagDetail -> TagDetailScreen(state, screen)
                     is Screen.Memory -> MemoryScreen(state, screen)
                     Screen.Templates -> TemplatesScreen(state)
+                    Screen.RawCommands -> RawCommandsScreen(state)
                     null -> Spacer(Modifier)
                 }
             }
 
             SnackbarHost(
                 state.snackbar,
-                Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = if (top == null) 80.dp else 8.dp),
+                Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = if (top == null) 88.dp else 8.dp),
             )
         }
 
@@ -100,28 +96,7 @@ fun App(services: PlatformServices) {
 private fun MainScaffold(state: AppState) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        bottomBar = {
-            NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
-                Tab.entries.forEach { tab ->
-                    NavigationBarItem(
-                        selected = state.tab == tab,
-                        onClick = { state.tab = tab },
-                        icon = {
-                            Icon(
-                                when (tab) {
-                                    Tab.Read -> Icons.Outlined.Contactless
-                                    Tab.Write -> Icons.Outlined.EditNote
-                                    Tab.Tools -> Icons.Outlined.Build
-                                    Tab.History -> Icons.Outlined.History
-                                },
-                                contentDescription = null,
-                            )
-                        },
-                        label = { Text(tab.label) },
-                    )
-                }
-            }
-        },
+        bottomBar = { PillNavigationBar(state.tab, onSelect = { state.tab = it }) },
     ) { padding ->
         // Each tab keeps its own scroll position.
         val scrolls = Tab.entries.associateWith { rememberScrollState() }
@@ -137,6 +112,7 @@ private fun MainScaffold(state: AppState) {
                     Tab.Read -> ReadScreen(state)
                     Tab.Write -> WriteScreen(state)
                     Tab.Tools -> ToolsScreen(state)
+                    Tab.Advanced -> AdvancedScreen(state)
                     Tab.History -> HistoryScreen(state)
                 }
             }
