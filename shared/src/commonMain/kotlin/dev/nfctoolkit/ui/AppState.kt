@@ -152,14 +152,18 @@ class AppState(
         repeatCount = 0
         job = scope.launch {
             try {
+                var lastError: String? = null
                 while (true) {
                     val done = repeatCount ?: 0
-                    val prompt = if (done == 0) "Hold your phone near the first tag (${message.byteSize} bytes)"
+                    val base = if (done == 0) "Hold your phone near the first tag (${message.byteSize} bytes)"
                     else "$done written · hold your phone near the next tag"
+                    // On Android the scan sheet covers the snackbar, so a failed tag is reported in the prompt.
+                    val prompt = lastError?.let { "Last tag failed: $it\n$base" } ?: base
                     scanPrompt = prompt
                     try {
                         nfc.session(SessionRequest(prompt, "Tag ${done + 1} written")) { TagOperations.write(it, message) }
                         repeatCount = done + 1
+                        lastError = null
                     } catch (e: NfcException.Cancelled) {
                         break
                     } catch (e: NfcException.Unavailable) {
@@ -168,7 +172,7 @@ class AppState(
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Throwable) {
-                        toast(e.message ?: "Something went wrong")
+                        lastError = e.message ?: "Something went wrong"
                     }
                     // The system sheet (iOS) needs a moment to close before the next session can start.
                     if (nfc.providesScanUi) delay(1800)
@@ -196,10 +200,16 @@ class AppState(
     fun importFromTag() = session(
         prompt = "Hold your phone near the tag to import its records",
         success = "Records imported",
+        toastOnSuccess = false,
         onResult = { snap: TagSnapshot ->
             record(snap)
             val msg = snap.message
-            if (msg == null || msg.isEffectivelyEmpty) toast("That tag has no NDEF records to import") else editMessage(msg)
+            if (msg == null || msg.isEffectivelyEmpty) {
+                toast("That tag has no NDEF records to import")
+            } else {
+                editMessage(msg)
+                toast("Records imported")
+            }
         },
     ) { TagOperations.read(it, includeMemory = false) }
 
