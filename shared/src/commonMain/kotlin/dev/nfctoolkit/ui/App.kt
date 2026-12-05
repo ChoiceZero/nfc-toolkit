@@ -110,7 +110,7 @@ private fun MainScaffold(state: AppState) {
                     .verticalScroll(scrolls.getValue(state.tab))
                     .padding(horizontal = 16.dp, vertical = 8.dp),
             ) {
-                // Every tab's title row ends with the About button.
+                // Every tab's title row ends with the About & help button.
                 CompositionLocalProvider(LocalAboutAction provides { state.push(Screen.About) }) {
                     when (state.tab) {
                         Tab.Read -> ReadScreen(state)

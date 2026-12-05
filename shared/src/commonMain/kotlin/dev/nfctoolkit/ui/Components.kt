@@ -284,12 +284,12 @@ fun ScreenTitle(title: String, subtitle: String? = null, trailing: @Composable R
         }
         trailing()
         LocalAboutAction.current?.let { onAbout ->
-            IconButton(onClick = onAbout) { Icon(Icons.Outlined.Info, "About") }
+            IconButton(onClick = onAbout) { Icon(Icons.Outlined.Info, "About and help") }
         }
     }
 }
 
-/** Opens the About screen; provided on the main tabs so [ScreenTitle] can show the button. */
+/** Opens the About & help screen; provided on the main tabs so [ScreenTitle] can show the button. */
 val LocalAboutAction = staticCompositionLocalOf<(() -> Unit)?> { null }
 
 val MonoSmall: TextStyle @Composable get() = Mono.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
