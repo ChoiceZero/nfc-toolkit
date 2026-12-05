@@ -30,7 +30,7 @@ Read, write and manage NFC tags on **Android and iOS** from one Kotlin codebase
   </tr>
   <tr>
     <td><img src="docs/screenshots/commands.png" width="240" alt="Advanced NFC commands"></td>
-    <td><img src="docs/screenshots/about.png" width="240" alt="About screen"></td>
+    <td><img src="docs/screenshots/about.png" width="240" alt="About & help screen"></td>
     <td><img src="docs/screenshots/dark-write.png" width="240" alt="Write tab in dark mode"></td>
   </tr>
 </table>

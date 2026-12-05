@@ -34,7 +34,7 @@ import kotlin.time.Clock
 /** A message the phone is serving as an emulated tag, and how many times readers have read it. */
 data class Emulating(val label: String, val byteSize: Int, val reads: Int = 0)
 
-/** Everything a platform needs to hand to [App]. [appVersion] is the installed version name, shown on the About screen. */
+/** Everything a platform needs to hand to [App]. [appVersion] is the installed version name, shown on the About & help screen. */
 class PlatformServices(val nfc: NfcController, val store: KeyValueStore, val appVersion: String = "")
 
 enum class Tab(val label: String) { Read("Read"), Write("Write"), Tools("Tools"), Advanced("Advanced"), History("History") }
